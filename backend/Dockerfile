@@ -15,7 +15,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 1000 spring \
     && useradd --system --uid 1000 --gid spring --home-dir /app --shell /usr/sbin/nologin spring \
-    && mkdir -p /opt/soportes-pago/storage/soportes \
+    && mkdir -p /app /opt/soportes-pago/storage/soportes \
     && chown -R spring:spring /app /opt/soportes-pago
 
 WORKDIR /app
