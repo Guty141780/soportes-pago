@@ -1,0 +1,154 @@
+<section class="page-header">
+  <h1>Panel administrativo</h1>
+  <p>Consulta los archivos cargados por las personas y filtra por estado para priorizar la revisión.</p>
+</section>
+
+<section class="card">
+  <div class="toolbar">
+    <div class="filters">
+      <div class="form-field">
+        <label for="estado">Filtrar por estado</label>
+        <select id="estado" [value]="estado()" (change)="cambiarEstado($event)">
+          <option value="">Todos</option>
+          <option value="PENDIENTE">PENDIENTE</option>
+          <option value="APROBADO">APROBADO</option>
+          <option value="RECHAZADO">RECHAZADO</option>
+        </select>
+      </div>
+
+      <div class="form-field search-field">
+        <label for="persona">Filtrar por persona, celular o boleta</label>
+        <input
+          id="persona"
+          type="search"
+          [value]="busqueda()"
+          (input)="cambiarBusqueda($event)"
+          placeholder="Nombre, apellido, celular o boleta"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="boleta">Filtrar por boleta</label>
+        <select id="boleta" [value]="boletaSeleccionada()" (change)="cambiarBoleta($event)">
+          <option value="">Todas</option>
+          @for (numeroBoleta of boletasDisponibles(); track numeroBoleta) {
+            <option [value]="numeroBoleta">{{ numeroBoleta }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button
+        class="button secondary"
+        type="button"
+        (click)="descargarExcel()"
+        [disabled]="loading() || soportesFiltrados().length === 0"
+      >
+        Descargar Excel
+      </button>
+      <button class="button secondary" type="button" (click)="limpiarFiltros()" [disabled]="loading()">
+        Limpiar filtros
+      </button>
+      <button class="button secondary" type="button" (click)="cargar()" [disabled]="loading()">
+        {{ loading() ? 'Cargando...' : 'Actualizar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-panel" role="status" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <div>
+        <strong>Cargando registros</strong>
+        <p>Estamos obteniendo los soportes del servidor...</p>
+      </div>
+    </div>
+  } @else if (soportesFiltrados().length === 0) {
+    <p class="empty-state">No hay registros para los filtros seleccionados.</p>
+  } @else {
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th>Boleta</th>
+            <th>Valor boleta</th>
+            <th>Archivo</th>
+            <th>Valor abonado</th>
+            <th>Aprobado</th>
+            <th>Pendiente revisión</th>
+            <th>Saldo</th>
+            <th>Estado pago</th>
+            <th>Estado soporte</th>
+            <th>Fecha de carga</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (soporte of soportesPaginados(); track soporte.id) {
+            <tr>
+              <td>
+                <strong>{{ soporte.persona.nombre }} {{ soporte.persona.apellido }}</strong><br />
+                <small>{{ soporte.persona.numeroCelular }}</small>
+              </td>
+              <td>
+                @if (soporte.numeroBoleta) {
+                  <strong>{{ soporte.numeroBoleta }}</strong>
+                } @else {
+                  <small>Pendiente de asociación</small>
+                }
+              </td>
+              <td>{{ soporte.valorBoleta === null || soporte.valorBoleta === undefined ? '-' : (soporte.valorBoleta | number: '1.0-2') }}</td>
+              <td>{{ soporte.nombreOriginal }}</td>
+              <td>{{ soporte.valorAbonado | number: '1.0-2' }}</td>
+              <td>{{ soporte.valorAprobado === null || soporte.valorAprobado === undefined ? '-' : (soporte.valorAprobado | number: '1.0-2') }}</td>
+              <td>{{ soporte.valorPendienteRevision === null || soporte.valorPendienteRevision === undefined ? '-' : (soporte.valorPendienteRevision | number: '1.0-2') }}</td>
+              <td>{{ soporte.saldoRestante === null || soporte.saldoRestante === undefined ? '-' : (soporte.saldoRestante | number: '1.0-2') }}</td>
+              <td>{{ soporte.estadoPago || '-' }}</td>
+              <td><app-status-badge [estado]="soporte.estado" /></td>
+              <td>{{ soporte.fechaSubida | date: 'medium' }}</td>
+              <td><a class="button secondary" [routerLink]="['/admin/soportes', soporte.id]">Ver detalle</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination" role="navigation" aria-label="Paginación de registros">
+      <p class="pagination-info">
+        Mostrando {{ rangoVisible().desde }}-{{ rangoVisible().hasta }} de {{ rangoVisible().total }}
+      </p>
+
+      <div class="pagination-controls">
+        <div class="form-field page-size-field">
+          <label for="page-size">Por página</label>
+          <select id="page-size" [value]="pageSize()" (change)="cambiarPageSize($event)">
+            @for (tamanio of tamaniosPagina; track tamanio) {
+              <option [value]="tamanio">{{ tamanio }}</option>
+            }
+          </select>
+        </div>
+
+        <button
+          class="button secondary"
+          type="button"
+          (click)="irAPaginaAnterior()"
+          [disabled]="paginaActual() <= 1"
+        >
+          Anterior
+        </button>
+        <span class="pagination-page">Página {{ paginaActual() }} de {{ totalPaginas() }}</span>
+        <button
+          class="button secondary"
+          type="button"
+          (click)="irAPaginaSiguiente()"
+          [disabled]="paginaActual() >= totalPaginas()"
+        >
+          Siguiente
+        </button>
+      </div>
+    </div>
+  }
+</section>

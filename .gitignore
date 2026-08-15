@@ -1,0 +1,29 @@
+# Secrets
+.env
+
+# Java / Maven
+backend/target/
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+
+# PostgreSQL data
+postgres/data/
+
+# Uploaded files
+storage/soportes/
+
+# Database backups
+*.dump
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+.cursor/

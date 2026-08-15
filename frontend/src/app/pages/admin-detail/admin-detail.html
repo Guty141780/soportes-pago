@@ -1,0 +1,121 @@
+<a class="back-link" routerLink="/admin/soportes">Volver al panel</a>
+
+@if (loading()) {
+  <p class="empty-state">Cargando detalle...</p>
+} @else if (soporte(); as soporteDetalle) {
+  <section class="page-header detail-header">
+    <div>
+      <h1>Boleta {{ soporteDetalle.numeroBoleta || 'Pendiente de asociación' }}</h1>
+      <p>{{ soporteDetalle.nombreOriginal }}</p>
+    </div>
+    <app-status-badge [estado]="soporteDetalle.estado" />
+  </section>
+
+  <section class="grid grid-2">
+    <article class="card">
+      <h2>Información</h2>
+      <dl class="detail-list">
+        <div>
+          <dt>Persona</dt>
+          <dd>{{ soporteDetalle.persona.nombre }} {{ soporteDetalle.persona.apellido }} - {{ soporteDetalle.persona.numeroCelular }}</dd>
+        </div>
+        <div>
+          <dt>Boleta</dt>
+          <dd>{{ soporteDetalle.numeroBoleta || 'Pendiente de asociación' }}</dd>
+        </div>
+        <div>
+          <dt>Valor de la boleta</dt>
+          <dd>{{ soporteDetalle.valorBoleta === null || soporteDetalle.valorBoleta === undefined ? '-' : (soporteDetalle.valorBoleta | number: '1.0-2') }}</dd>
+        </div>
+        <div>
+          <dt>Tipo</dt>
+          <dd>{{ soporteDetalle.tipoArchivo }}</dd>
+        </div>
+        <div>
+          <dt>Tamaño</dt>
+          <dd>{{ soporteDetalle.tamanoBytes / 1024 | number: '1.0-0' }} KB</dd>
+        </div>
+        <div>
+          <dt>Valor abonado</dt>
+          <dd>{{ soporteDetalle.valorAbonado | number: '1.0-2' }}</dd>
+        </div>
+        <div>
+          <dt>Valor aprobado</dt>
+          <dd>{{ soporteDetalle.valorAprobado === null || soporteDetalle.valorAprobado === undefined ? '-' : (soporteDetalle.valorAprobado | number: '1.0-2') }}</dd>
+        </div>
+        <div>
+          <dt>Pendiente de revisión</dt>
+          <dd>{{ soporteDetalle.valorPendienteRevision === null || soporteDetalle.valorPendienteRevision === undefined ? '-' : (soporteDetalle.valorPendienteRevision | number: '1.0-2') }}</dd>
+        </div>
+        <div>
+          <dt>Saldo restante</dt>
+          <dd>
+            {{ soporteDetalle.saldoRestante === null || soporteDetalle.saldoRestante === undefined ? '-' : (soporteDetalle.saldoRestante | number: '1.0-2') }}
+            @if (soporteDetalle.estadoPago) {
+              - {{ soporteDetalle.estadoPago }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Fecha de carga</dt>
+          <dd>{{ soporteDetalle.fechaSubida | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt>Fecha de revisión</dt>
+          <dd>{{ (soporteDetalle.fechaRevision | date: 'medium') || '-' }}</dd>
+        </div>
+        <div>
+          <dt>Revisado por</dt>
+          <dd>{{ soporteDetalle.administradorRevision?.usuario || '-' }}</dd>
+        </div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <h2>Acciones</h2>
+      <div class="actions">
+        <button class="button secondary" type="button" (click)="verArchivo()" [disabled]="loadingArchivo()">
+          {{ loadingArchivo() ? 'Abriendo...' : 'Ver archivo' }}
+        </button>
+      </div>
+
+      @if (soporteDetalle.motivoRechazo) {
+        <div class="rejection-reason">
+          <strong>Motivo registrado</strong>
+          <p>{{ soporteDetalle.motivoRechazo }}</p>
+        </div>
+      }
+
+      @if (soporteDetalle.estado === 'PENDIENTE') {
+        <div class="review-actions">
+          <button class="button" type="button" (click)="aprobar()" [disabled]="saving()">
+            Aprobar
+          </button>
+        </div>
+
+        <form [formGroup]="rechazoForm" (ngSubmit)="rechazar()" class="reject-form">
+          <div class="form-field">
+            <label for="motivo">Motivo de rechazo</label>
+            <textarea
+              id="motivo"
+              rows="4"
+              formControlName="motivo"
+              maxlength="500"
+            ></textarea>
+            <small>Máximo 500 caracteres.</small>
+          </div>
+          <button class="button danger" type="submit" [disabled]="saving()">
+            Rechazar
+          </button>
+        </form>
+      }
+    </article>
+  </section>
+
+  @if (archivoUrl()) {
+    <section class="card preview-card">
+      <h2>Archivo</h2>
+      <iframe title="Archivo" [src]="archivoUrl()"></iframe>
+    </section>
+  }
+}

@@ -1,0 +1,47 @@
+h2 {
+  margin-top: 0;
+}
+
+.hint {
+  color: #64748b;
+}
+
+.upload-card {
+  margin-top: 1rem;
+}
+
+.summary-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 1rem;
+
+  div {
+    background: #f8fafc;
+    border-radius: 0.85rem;
+    padding: 0.9rem;
+  }
+
+  span {
+    color: #64748b;
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
+  }
+
+  strong {
+    display: block;
+  }
+}
+
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,44 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: soporte-pagos-backend
+  datasource:
+    # En Docker Compose POSTGRES_HOST debe ser el nombre del servicio: soportes-postgres
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:soportes_pago}
+    username: ${POSTGRES_USER:soportes_app}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:10MB}
+      max-request-size: ${MAX_FILE_SIZE:10MB}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+    allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+    allowed-headers: Authorization,Content-Type
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiration: ${JWT_EXPIRATION:3600000}
+  storage:
+    # En producción/Docker montar el volumen del host en esta misma ruta.
+    path: ${STORAGE_PATH:/opt/soportes-pago/storage/soportes}
+    max-file-size: ${MAX_FILE_SIZE:10MB}
+  proxy:
+    # Activar cuando Nginx actúe como reverse proxy.
+    trust-forwarded-headers: ${TRUST_FORWARDED_HEADERS:false}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

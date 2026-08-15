@@ -1,0 +1,10 @@
+target/
+.idea/
+*.iml
+.git/
+.gitignore
+.classpath
+.project
+.settings/
+*.log
+src/test/

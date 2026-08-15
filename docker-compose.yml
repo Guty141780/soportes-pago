@@ -1,0 +1,74 @@
+services:
+  soportes-postgres:
+    image: postgres:17
+    container_name: soportes-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # Datos existentes en el host. No usar volumen Docker nombrado.
+      # No borrar ni reinicializar /opt/soportes-pago/postgres/data.
+      - type: bind
+        source: /opt/soportes-pago/postgres/data
+        target: /var/lib/postgresql/data
+    # Solo accesible desde el host local; no exponer a Internet.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - soportes-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: soportes-backend:latest
+    container_name: soportes-backend
+    restart: unless-stopped
+    depends_on:
+      soportes-postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Dentro de la red Docker el host nunca debe ser localhost.
+      POSTGRES_HOST: soportes-postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_PORT: "8080"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS:-true}
+      STORAGE_PATH: /opt/soportes-pago/storage/soportes
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-10MB}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - type: bind
+        source: /opt/soportes-pago/storage/soportes
+        target: /opt/soportes-pago/storage/soportes
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - soportes-net
+
+networks:
+  soportes-net:
+    name: soportes-net
+    driver: bridge

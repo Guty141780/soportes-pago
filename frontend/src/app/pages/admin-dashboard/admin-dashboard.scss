@@ -1,0 +1,148 @@
+.toolbar {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.filters {
+  align-items: end;
+  display: flex;
+  flex: 1 1 42rem;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex: 0 0 auto;
+}
+
+.form-field {
+  flex: 1 1 0;
+  margin-bottom: 0;
+  min-width: 9rem;
+}
+
+.search-field {
+  flex: 1.5 1 0;
+  min-width: 12rem;
+}
+
+@media (max-width: 900px) {
+  .filters {
+    flex-wrap: wrap;
+  }
+
+  .form-field,
+  .search-field {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+}
+
+.ticket-value {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.85rem;
+  color: #1e3a8a;
+  min-width: 220px;
+  padding: 0.75rem 0.9rem;
+
+  span {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  strong {
+    display: block;
+    font-size: 1rem;
+  }
+}
+
+small {
+  color: #64748b;
+}
+
+.loading-panel {
+  align-items: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.9rem;
+  color: #334155;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+  min-height: 10rem;
+  padding: 1.5rem;
+
+  strong {
+    display: block;
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  p {
+    color: #64748b;
+    margin: 0;
+  }
+}
+
+.loading-spinner {
+  animation: admin-dashboard-spin 0.8s linear infinite;
+  border: 3px solid #bfdbfe;
+  border-radius: 999px;
+  border-top-color: #2563eb;
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 2rem;
+  width: 2rem;
+}
+
+@keyframes admin-dashboard-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pagination {
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.pagination-info {
+  color: #475569;
+  margin: 0;
+}
+
+.pagination-controls {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.page-size-field {
+  min-width: 120px;
+}
+
+.pagination-page {
+  align-self: center;
+  color: #334155;
+  font-weight: 600;
+  padding: 0 0.25rem;
+}

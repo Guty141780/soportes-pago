@@ -1,0 +1,21 @@
+<header class="app-header" [class.admin-header]="isAdminRoute()">
+  <a class="brand" [routerLink]="isAdminRoute() ? '/admin/soportes' : '/'">
+    <span class="brand-mark">SP</span>
+    <span>
+      <strong>{{ isAdminRoute() ? 'Panel Administrativo' : 'Soporte Pagos' }}</strong>
+      <small>{{ isAdminRoute() ? 'Gestión de boletas y pagos' : 'Consulta de soportes de pago' }}</small>
+    </span>
+  </a>
+
+  @if (isAdminRoute() && authService.isAuthenticated()) {
+    <nav>
+        <a routerLink="/admin/soportes">Panel</a>
+        <a routerLink="/admin/cargue-masivo">Cargue masivo</a>
+        <button class="link-button" type="button" (click)="logout()">Cerrar sesión</button>
+    </nav>
+  }
+</header>
+
+<main class="app-main" [class.admin-main]="isAdminRoute()">
+  <router-outlet />
+</main>

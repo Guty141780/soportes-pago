@@ -1,0 +1,88 @@
+<section class="page-header">
+  <h1>Cargue masivo</h1>
+  <p>Sube un Excel con personas y boletas. Si el número de celular ya existe se reutiliza; si el número de boleta ya existe, esa fila falla.</p>
+</section>
+
+<section class="card">
+  <h2>Plantilla</h2>
+  <p class="hint">
+    Columnas requeridas: <code>numero_celular</code>, <code>nombre</code>, <code>apellido</code>, <code>numero_boleta</code>, <code>valor_boleta</code>.
+    Usa la plantilla .xls o un CSV. Si editas en Excel moderno, guarda como <strong>CSV UTF-8</strong>.
+  </p>
+  <button class="button secondary" type="button" (click)="descargarPlantilla()" [disabled]="downloading()">
+    {{ downloading() ? 'Descargando...' : 'Descargar plantilla Excel' }}
+  </button>
+</section>
+
+<section class="card upload-card">
+  <h2>Subir archivo</h2>
+  <div class="form-field">
+    <label for="archivo-cargue">Archivo (.xls o .csv)</label>
+    <input
+      id="archivo-cargue"
+      type="file"
+      accept=".xls,.csv,application/vnd.ms-excel,text/csv"
+      (change)="seleccionarArchivo($event)"
+    />
+    @if (archivo(); as archivoSeleccionado) {
+      <small>Seleccionado: {{ archivoSeleccionado.name }}</small>
+    }
+  </div>
+
+  <button class="button" type="button" (click)="cargar()" [disabled]="loading() || !archivo()">
+    {{ loading() ? 'Procesando...' : 'Procesar cargue' }}
+  </button>
+</section>
+
+@if (resultado(); as resumen) {
+  <section class="card">
+    <h2>Resultado</h2>
+    <div class="summary-grid">
+      <div>
+        <span>Filas procesadas</span>
+        <strong>{{ resumen.filasProcesadas | number: '1.0-0' }}</strong>
+      </div>
+      <div>
+        <span>Personas creadas</span>
+        <strong>{{ resumen.personasCreadas | number: '1.0-0' }}</strong>
+      </div>
+      <div>
+        <span>Personas reutilizadas</span>
+        <strong>{{ resumen.personasReutilizadas | number: '1.0-0' }}</strong>
+      </div>
+      <div>
+        <span>Boletas creadas</span>
+        <strong>{{ resumen.boletasCreadas | number: '1.0-0' }}</strong>
+      </div>
+      <div>
+        <span>Filas con error</span>
+        <strong>{{ resumen.filasConError | number: '1.0-0' }}</strong>
+      </div>
+    </div>
+
+    @if (resumen.errores.length > 0) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Fila</th>
+              <th>Celular</th>
+              <th>Boleta</th>
+              <th>Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (errorFila of resumen.errores; track errorFila.fila + '-' + errorFila.mensaje) {
+              <tr>
+                <td>{{ errorFila.fila }}</td>
+                <td>{{ errorFila.numeroCelular || '-' }}</td>
+                <td>{{ errorFila.numeroBoleta || '-' }}</td>
+                <td>{{ errorFila.mensaje }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

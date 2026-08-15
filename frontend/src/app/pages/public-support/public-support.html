@@ -1,0 +1,166 @@
+<section class="page-header">
+  <h1>Consulta y carga de soportes</h1>
+  <p>Ingresa tu número de celular para revisar el estado de tus boletas o cargar un nuevo archivo PDF, JPG, JPEG o PNG.</p>
+</section>
+
+<section class="grid grid-2">
+  <article class="card">
+    <h2>Consultar soportes</h2>
+    <form [formGroup]="consultaForm" (ngSubmit)="consultar()">
+      <div class="form-field">
+        <label for="celular-consulta">Número de celular</label>
+        <input id="celular-consulta" formControlName="numeroCelular" inputmode="numeric" autocomplete="off" placeholder="Ej. 3001234567" />
+        @if (consultaForm.controls.numeroCelular.touched && consultaForm.controls.numeroCelular.invalid) {
+          <small>El número de celular es obligatorio y debe tener 10 dígitos iniciando en 3.</small>
+        }
+      </div>
+
+      <button class="button" type="submit" [disabled]="loadingConsulta()">
+        {{ loadingConsulta() ? 'Consultando...' : 'Consultar' }}
+      </button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Cargar soporte</h2>
+    <form [formGroup]="cargaForm" (ngSubmit)="cargar()">
+      <div class="form-field">
+        <label for="celular-carga">Número de celular</label>
+        <input
+          id="celular-carga"
+          formControlName="numeroCelular"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Ej. 3001234567"
+          (blur)="cargarBoletasDesdeCelularCarga()"
+        />
+        <small>Al terminar de escribir el número de celular se cargarán las boletas disponibles.</small>
+      </div>
+
+      <div class="form-field">
+        <label for="id-boleta">Boleta</label>
+        <select id="id-boleta" formControlName="idBoleta">
+          <option value="" disabled>
+            {{ loadingBoletas() ? 'Cargando boletas...' : 'Selecciona una boleta' }}
+          </option>
+          @for (boleta of boletasActivas(); track boleta.id) {
+            <option [value]="boleta.id">
+              Boleta {{ boleta.numeroBoleta }} — {{ boleta.valorBoleta | number: '1.0-2' }} — Saldo {{ boleta.saldoRestante | number: '1.0-2' }}
+            </option>
+          }
+        </select>
+        @if (cargaForm.controls.idBoleta.touched && cargaForm.controls.idBoleta.invalid && !loadingBoletas()) {
+          <small>Selecciona la boleta a la que pertenece el soporte.</small>
+        }
+        @if (consulta() && boletasActivas().length === 0 && !loadingBoletas()) {
+          <small>No hay boletas activas asociadas a este número de celular.</small>
+        }
+        @if (boletaSeleccionadaCarga(); as boleta) {
+          <small>
+            Puedes abonar hasta {{ boleta.saldoRestante | number: '1.0-2' }}
+            (valor boleta {{ boleta.valorBoleta | number: '1.0-2' }}).
+          </small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="valor-abonado">Valor a abonar</label>
+        <input
+          id="valor-abonado"
+          formControlName="valorAbonado"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="Ej. 30.000"
+          (input)="formatearValorAbonado($event)"
+        />
+        @if (cargaForm.controls.valorAbonado.touched && cargaForm.controls.valorAbonado.invalid) {
+          <small>Ingresa un valor mayor que cero, con máximo dos decimales.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="archivo">Archivo</label>
+        <input id="archivo" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" (change)="seleccionarArchivo($event)" />
+        <small>Tamaño máximo definido por backend: 10 MB.</small>
+        @if (cargaForm.controls.archivo.touched && cargaForm.controls.archivo.hasError('maxSize')) {
+          <small class="field-error">El archivo supera el tamaño máximo permitido de 10 MB.</small>
+        }
+      </div>
+
+      <button class="button" type="submit" [disabled]="loadingCarga()">
+        {{ loadingCarga() ? 'Cargando...' : 'Cargar soporte' }}
+      </button>
+    </form>
+  </article>
+</section>
+
+<section class="results">
+  <h2>Boletas</h2>
+
+  @if (!consulta()) {
+    <p class="empty-state">Consulta un número de celular para ver las boletas y soportes asociados.</p>
+  } @else if (boletas().length === 0) {
+    <p class="empty-state">No hay boletas asociadas a este número de celular.</p>
+  } @else {
+    @for (boleta of boletas(); track boleta.id) {
+      <article class="card boleta-card">
+        <div class="boleta-header">
+          <div>
+            <h3>Boleta {{ boleta.numeroBoleta }}</h3>
+            <p>Estado boleta: {{ boleta.estado }} · Estado de pago: {{ boleta.estadoPago }}</p>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div>
+            <span>Valor</span>
+            <strong>{{ boleta.valorBoleta | number: '1.0-2' }}</strong>
+          </div>
+          <div>
+            <span>Aprobado</span>
+            <strong>{{ boleta.valorAprobado | number: '1.0-2' }}</strong>
+          </div>
+          <div>
+            <span>Pendiente revisión</span>
+            <strong>{{ boleta.valorPendienteRevision | number: '1.0-2' }}</strong>
+          </div>
+          <div>
+            <span>Saldo</span>
+            <strong>{{ boleta.saldoRestante | number: '1.0-2' }}</strong>
+          </div>
+        </div>
+
+        @if (boleta.soportes.length === 0) {
+          <p class="empty-state">Esta boleta aún no tiene soportes.</p>
+        } @else {
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Archivo</th>
+                  <th>Valor abonado</th>
+                  <th>Estado</th>
+                  <th>Fecha de carga</th>
+                  <th>Tamaño</th>
+                  <th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (soporte of boleta.soportes; track soporte.id) {
+                  <tr>
+                    <td>{{ soporte.nombreOriginal }}</td>
+                    <td>{{ soporte.valorAbonado | number: '1.0-2' }}</td>
+                    <td><app-status-badge [estado]="soporte.estado" /></td>
+                    <td>{{ soporte.fechaSubida | date: 'medium' }}</td>
+                    <td>{{ soporte.tamanoBytes / 1024 | number: '1.0-0' }} KB</td>
+                    <td>{{ soporte.motivoRechazo || '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+    }
+  }
+</section>
