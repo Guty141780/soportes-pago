@@ -44,9 +44,9 @@
         class="button secondary"
         type="button"
         (click)="descargarExcel()"
-        [disabled]="loading() || soportesFiltrados().length === 0"
+        [disabled]="loading() || exportando()"
       >
-        Descargar Excel
+        {{ exportando() ? 'Generando Excel...' : 'Descargar Excel' }}
       </button>
       <button class="button secondary" type="button" (click)="limpiarFiltros()" [disabled]="loading()">
         Limpiar filtros
@@ -87,7 +87,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (soporte of soportesPaginados(); track soporte.id) {
+          @for (soporte of soportesPaginados(); track trackFila(soporte)) {
             <tr>
               <td>
                 <strong>{{ soporte.persona.nombre }} {{ soporte.persona.apellido }}</strong><br />
@@ -101,15 +101,25 @@
                 }
               </td>
               <td>{{ soporte.valorBoleta === null || soporte.valorBoleta === undefined ? '-' : (soporte.valorBoleta | number: '1.0-2') }}</td>
-              <td>{{ soporte.nombreOriginal }}</td>
-              <td>{{ soporte.valorAbonado | number: '1.0-2' }}</td>
+              <td>{{ soporte.nombreOriginal || 'Sin soporte' }}</td>
+              <td>{{ soporte.valorAbonado === null || soporte.valorAbonado === undefined ? '-' : (soporte.valorAbonado | number: '1.0-2') }}</td>
               <td>{{ soporte.valorAprobado === null || soporte.valorAprobado === undefined ? '-' : (soporte.valorAprobado | number: '1.0-2') }}</td>
               <td>{{ soporte.valorPendienteRevision === null || soporte.valorPendienteRevision === undefined ? '-' : (soporte.valorPendienteRevision | number: '1.0-2') }}</td>
               <td>{{ soporte.saldoRestante === null || soporte.saldoRestante === undefined ? '-' : (soporte.saldoRestante | number: '1.0-2') }}</td>
               <td>{{ soporte.estadoPago || '-' }}</td>
-              <td><app-status-badge [estado]="soporte.estado" /></td>
-              <td>{{ soporte.fechaSubida | date: 'medium' }}</td>
-              <td><a class="button secondary" [routerLink]="['/admin/soportes', soporte.id]">Ver detalle</a></td>
+              <td>
+                @if (soporte.estado) {
+                  <app-status-badge [estado]="soporte.estado" />
+                } @else {
+                  <span>-</span>
+                }
+              </td>
+              <td>{{ soporte.fechaSubida ? (soporte.fechaSubida | date: 'medium') : '-' }}</td>
+              <td>
+                @if (soporte.id) {
+                  <a class="button secondary" [routerLink]="['/admin/soportes', soporte.id]">Ver detalle</a>
+                }
+              </td>
             </tr>
           }
         </tbody>

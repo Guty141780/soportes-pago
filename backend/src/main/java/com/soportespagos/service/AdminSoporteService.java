@@ -22,6 +22,8 @@ import com.soportespagos.storage.StorageService;
 import com.soportespagos.storage.StoredResource;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -63,13 +65,42 @@ public class AdminSoporteService {
 
     @Transactional(readOnly = true)
     public List<AdminSoporteResponse> listar(EstadoSoporte estado) {
+        if (estado == null) {
+            return listarParaExcel();
+        }
         validarAdministradorAutenticado();
-        List<Soporte> soportes = estado == null
-                ? soporteRepository.findAllByOrderByFechaSubidaDesc()
-                : soporteRepository.findByEstadoOrderByFechaSubidaDesc(estado);
-        return soportes.stream()
+        return soporteRepository.findByEstadoOrderByFechaSubidaDesc(estado).stream()
                 .map(this::toAdminResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminSoporteResponse> listarParaExcel() {
+        validarAdministradorAutenticado();
+        List<AdminSoporteResponse> filas = new ArrayList<>();
+        List<Boleta> boletas = new ArrayList<>(boletaRepository.findAllWithPersonaAndSoportes());
+        boletas.sort(Comparator
+                .comparing(Boleta::getNumeroBoleta, Comparator.nullsLast(String::compareToIgnoreCase))
+                .thenComparing(Boleta::getValorBoleta, Comparator.nullsLast(Comparator.naturalOrder())));
+        for (Boleta boleta : boletas) {
+            RifaPagoResumen resumen = rifaPagoService.calcularResumen(boleta);
+            List<Soporte> soportes = boleta.getSoportes() == null ? List.of() : boleta.getSoportes();
+            if (soportes.isEmpty()) {
+                filas.add(adminSoporteMapper.toResponseSinSoporte(boleta, resumen));
+                continue;
+            }
+            soportes.stream()
+                    .sorted(Comparator.comparing(
+                            Soporte::getFechaSubida,
+                            Comparator.nullsLast(Comparator.naturalOrder())
+                    ).reversed())
+                    .map(soporte -> adminSoporteMapper.toResponse(soporte, resumen))
+                    .forEach(filas::add);
+        }
+        soporteRepository.findByBoletaIsNullOrderByFechaSubidaDesc().stream()
+                .map(soporte -> adminSoporteMapper.toResponse(soporte, null))
+                .forEach(filas::add);
+        return filas;
     }
 
     @Transactional(readOnly = true)

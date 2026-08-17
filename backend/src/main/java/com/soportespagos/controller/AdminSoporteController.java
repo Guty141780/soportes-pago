@@ -38,6 +38,11 @@ public class AdminSoporteController {
         return ApiResponse.success(adminSoporteService.listar(estado));
     }
 
+    @GetMapping("/exportacion")
+    public ApiResponse<List<AdminSoporteResponse>> exportarExcel() {
+        return ApiResponse.success(adminSoporteService.listarParaExcel());
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<AdminSoporteResponse> obtener(@PathVariable Long id) {
         return ApiResponse.success(adminSoporteService.obtener(id));

@@ -11,6 +11,7 @@ import com.soportespagos.exception.AccesoNoAutorizadoException;
 import com.soportespagos.exception.ApiException;
 import com.soportespagos.repository.AdministradorRepository;
 import com.soportespagos.repository.AuditoriaRepository;
+import com.soportespagos.util.UnicidadBoleta;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -86,12 +88,13 @@ public class CargueMasivoService {
         for (CargueMasivoFila fila : filas) {
             String numeroCelular = fila.numeroCelular() == null ? "" : fila.numeroCelular().trim();
             String numeroBoleta = fila.numeroBoleta() == null ? "" : fila.numeroBoleta().trim();
-            if (StringUtils.hasText(numeroBoleta) && !boletasEnArchivo.add(numeroBoleta)) {
+            String claveUnicidad = itemService.claveUnicidadValida(fila);
+            if (claveUnicidad != null && !boletasEnArchivo.add(claveUnicidad)) {
                 errores.add(new CargueMasivoFilaError(
                         fila.numeroFila(),
                         numeroCelular,
                         numeroBoleta,
-                        "Numero de boleta duplicado dentro del archivo"
+                        UnicidadBoleta.mensajeDuplicadaEnArchivoDesdeClave(claveUnicidad)
                 ));
                 continue;
             }
@@ -112,6 +115,16 @@ public class CargueMasivoService {
                         fila.numeroCelular(),
                         fila.numeroBoleta(),
                         exception.getMessage()
+                ));
+            } catch (DataIntegrityViolationException exception) {
+                String mensaje = UnicidadBoleta.esViolacion(exception) && claveUnicidad != null
+                        ? UnicidadBoleta.mensajeDuplicadaDesdeClave(claveUnicidad)
+                        : "No fue posible procesar la fila";
+                errores.add(new CargueMasivoFilaError(
+                        fila.numeroFila(),
+                        fila.numeroCelular(),
+                        fila.numeroBoleta(),
+                        mensaje
                 ));
             } catch (RuntimeException exception) {
                 errores.add(new CargueMasivoFilaError(

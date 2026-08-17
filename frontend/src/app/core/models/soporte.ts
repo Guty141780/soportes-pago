@@ -56,3 +56,23 @@ export interface ConsultaSoportes {
   apellido: string;
   boletas: BoletaResumen[];
 }
+
+export interface FilaExcelAdmin {
+  id?: number | null;
+  persona: PersonaResumen;
+  nombreOriginal?: string | null;
+  tipoArchivo?: string | null;
+  tamanoBytes?: number | null;
+  valorAbonado?: number | null;
+  estado?: EstadoSoporte | null;
+  motivoRechazo?: string | null;
+  fechaSubida?: string | null;
+  fechaRevision?: string | null;
+  idBoleta?: number | null;
+  numeroBoleta?: string | null;
+  valorBoleta?: number | null;
+  valorAprobado?: number | null;
+  valorPendienteRevision?: number | null;
+  saldoRestante?: number | null;
+  estadoPago?: EstadoPago | null;
+}

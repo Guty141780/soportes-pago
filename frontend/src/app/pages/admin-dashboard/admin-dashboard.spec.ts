@@ -74,6 +74,7 @@ describe('AdminDashboard', () => {
           provide: AdminSoporteService,
           useValue: {
             listar: () => of({ success: true, data: soportesMock }),
+            listarParaExcel: () => of({ success: true, data: soportesMock }),
           },
         },
       ],
@@ -108,6 +109,25 @@ describe('AdminDashboard', () => {
     expect(component.soportesFiltrados().map((soporte) => soporte.id)).toEqual([1, 3]);
   });
 
+  it('finds person with empty last name', () => {
+    component.soportes.set([
+      {
+        persona: { id: 9, numeroCelular: '3114523653', nombre: 'carolina', apellido: '' },
+        idBoleta: 20,
+        numeroBoleta: '42',
+        valorBoleta: 1000000,
+        valorAprobado: 0,
+        valorPendienteRevision: 0,
+        saldoRestante: 1000000,
+        estadoPago: 'PENDIENTE',
+      },
+    ]);
+    component.busqueda.set('carolina');
+
+    expect(component.soportesFiltrados()).toHaveLength(1);
+    expect(component.soportesFiltrados()[0].numeroBoleta).toBe('42');
+  });
+
   it('filters boletas according to selected person', () => {
     component.busqueda.set('sebastian');
 
@@ -131,20 +151,22 @@ describe('AdminDashboard', () => {
     expect(component.soportesFiltrados().map((soporte) => soporte.id)).toEqual([1, 2, 3]);
   });
 
-  it('does not download excel when current filters have no rows', () => {
+  it('does not download excel when exportacion has no rows', () => {
     const swalSpy = vi.spyOn(Swal, 'fire').mockResolvedValue({
       isConfirmed: true,
       isDenied: false,
       isDismissed: false,
     } as any);
-    component.busqueda.set('zzzz-no-existe');
+    vi.spyOn(TestBed.inject(AdminSoporteService), 'listarParaExcel').mockReturnValue(
+      of({ success: true, data: [] }) as any,
+    );
 
     component.descargarExcel();
 
     expect(swalSpy).toHaveBeenCalled();
     const options = swalSpy.mock.calls[0][0] as { text?: string; icon?: string };
     expect(options.icon).toBe('error');
-    expect(options.text).toContain('No hay datos para descargar');
+    expect(options.text).toContain('No hay boletas ni soportes');
   });
 
   it('paginates table without changing filtered results used by excel', () => {

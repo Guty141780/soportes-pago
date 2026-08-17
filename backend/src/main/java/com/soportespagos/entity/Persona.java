@@ -37,7 +37,6 @@ public class Persona {
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 
-    @NotBlank
     @Size(max = 100)
     @Column(name = "apellido", nullable = false, length = 100)
     private String apellido;

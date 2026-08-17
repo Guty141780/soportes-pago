@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response';
-import { AdminSoporte, EstadoSoporte } from '../models/soporte';
+import { AdminSoporte, EstadoSoporte, FilaExcelAdmin } from '../models/soporte';
 
 @Injectable({
   providedIn: 'root',
@@ -14,9 +14,13 @@ export class AdminSoporteService {
 
   constructor(private readonly http: HttpClient) {}
 
-  listar(estado?: EstadoSoporte | ''): Observable<ApiResponse<AdminSoporte[]>> {
+  listar(estado?: EstadoSoporte | ''): Observable<ApiResponse<FilaExcelAdmin[]>> {
     const params = estado ? new HttpParams().set('estado', estado) : undefined;
-    return this.http.get<ApiResponse<AdminSoporte[]>>(this.baseUrl, { params });
+    return this.http.get<ApiResponse<FilaExcelAdmin[]>>(this.baseUrl, { params });
+  }
+
+  listarParaExcel(): Observable<ApiResponse<FilaExcelAdmin[]>> {
+    return this.http.get<ApiResponse<FilaExcelAdmin[]>>(`${this.baseUrl}/exportacion`);
   }
 
   obtener(id: number): Observable<ApiResponse<AdminSoporte>> {

@@ -1,11 +1,13 @@
 package com.soportespagos.exception;
 
 import com.soportespagos.dto.ApiResponse;
+import com.soportespagos.util.UnicidadBoleta;
 import jakarta.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
@@ -89,6 +91,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error("RECURSO_NO_ENCONTRADO", "El recurso solicitado no existe"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException exception) {
+        if (UnicidadBoleta.esViolacion(exception)) {
+            return ResponseEntity
+                    .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(ApiResponse.error(
+                            "BOLETA_DUPLICADA",
+                            "Ya existe una boleta con ese numero y valor"
+                    ));
+        }
+        LOGGER.error("Violacion de integridad al persistir", exception);
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.error("ERROR_INTERNO", "No fue posible procesar la solicitud"));
     }
 
     @ExceptionHandler(Exception.class)

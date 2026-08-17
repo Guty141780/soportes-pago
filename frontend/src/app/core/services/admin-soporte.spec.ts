@@ -33,6 +33,14 @@ describe('AdminSoporteService', () => {
     request.flush({ success: true, data: [] });
   });
 
+  it('loads export rows from boletas endpoint', () => {
+    service.listarParaExcel().subscribe();
+
+    const request = httpMock.expectOne(`${environment.apiUrl}/admin/soportes/exportacion`);
+    expect(request.request.method).toBe('GET');
+    request.flush({ success: true, data: [] });
+  });
+
   it('sends rejection reason to backend', () => {
     service.rechazar(10, 'Documento ilegible').subscribe();
 

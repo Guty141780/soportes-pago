@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 
 import { AdminSoporteService } from '../../core/services/admin-soporte';
-import { AdminSoporte, EstadoSoporte } from '../../core/models/soporte';
+import { EstadoSoporte, FilaExcelAdmin } from '../../core/models/soporte';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { construirExcelPersonaBoleta, descargarExcel as descargarArchivoExcel } from '../../core/utils/excel-export';
 
@@ -21,7 +21,7 @@ export class AdminDashboard implements OnInit {
   private readonly adminSoporteService = inject(AdminSoporteService);
 
   readonly tamaniosPagina = TAMANIOS_PAGINA;
-  readonly soportes = signal<AdminSoporte[]>([]);
+  readonly soportes = signal<FilaExcelAdmin[]>([]);
   readonly estado = signal<EstadoSoporte | ''>('');
   readonly busqueda = signal('');
   readonly boletaSeleccionada = signal('');
@@ -35,7 +35,9 @@ export class AdminDashboard implements OnInit {
 
     return this.soportes().filter((soporte) => {
       const persona = soporte.persona;
-      const textoPersona = this.normalizar(`${persona.nombre} ${persona.apellido} ${persona.numeroCelular}`);
+      const textoPersona = this.normalizar(
+        `${persona?.nombre ?? ''} ${persona?.apellido ?? ''} ${persona?.numeroCelular ?? ''}`,
+      );
       const textoBoleta = this.normalizar(soporte.numeroBoleta ?? '');
       return textoPersona.includes(filtro) || textoBoleta.includes(filtro);
     });
@@ -82,6 +84,7 @@ export class AdminDashboard implements OnInit {
     };
   });
   readonly loading = signal(true);
+  readonly exportando = signal(false);
 
   ngOnInit(): void {
     this.cargar();
@@ -125,6 +128,13 @@ export class AdminDashboard implements OnInit {
     this.pagina.set(Math.min(this.totalPaginas(), this.paginaActual() + 1));
   }
 
+  trackFila(soporte: FilaExcelAdmin): string {
+    if (soporte.id != null) {
+      return `soporte-${soporte.id}`;
+    }
+    return `boleta-${soporte.idBoleta ?? 'sin-id'}-${soporte.numeroBoleta ?? 'sin-numero'}-${soporte.valorBoleta ?? 'sin-valor'}`;
+  }
+
   limpiarFiltros(): void {
     const habiaFiltroEstado = this.estado() !== '';
     this.estado.set('');
@@ -137,15 +147,31 @@ export class AdminDashboard implements OnInit {
   }
 
   descargarExcel(): void {
-    const soportes = this.soportesFiltrados();
-    if (soportes.length === 0) {
-      void this.mostrarError('No hay datos para descargar con los filtros seleccionados.');
+    if (this.exportando()) {
       return;
     }
 
-    const contenido = construirExcelPersonaBoleta(soportes);
-    descargarArchivoExcel(contenido, this.nombreArchivoExcel());
-    void this.mostrarExito('Archivo Excel generado correctamente.');
+    this.exportando.set(true);
+    this.adminSoporteService.listarParaExcel().subscribe({
+      next: (response) => {
+        this.exportando.set(false);
+        const filas = response.data ?? [];
+        if (filas.length === 0) {
+          void this.mostrarError('No hay boletas ni soportes para descargar.');
+          return;
+        }
+
+        const contenido = construirExcelPersonaBoleta(filas);
+        descargarArchivoExcel(contenido, this.nombreArchivoExcel());
+        void this.mostrarExito('Archivo Excel generado correctamente.');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.exportando.set(false);
+        void this.mostrarError(
+          error.error?.error?.message ?? 'No fue posible generar el archivo Excel.',
+        );
+      },
+    });
   }
 
   private resetearPagina(): void {

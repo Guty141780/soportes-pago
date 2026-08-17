@@ -1,6 +1,6 @@
 -- public.boletas definition
--- Drop table
--- DROP TABLE public.boletas;
+-- Unicidad vigente: uk_boletas_numero_valor UNIQUE (numero_boleta, valor_boleta)
+-- El mismo numero_boleta puede repetirse si valor_boleta es distinto.
 
 create table public.boletas ( id bigserial not null,
 id_persona int8 not null,
@@ -13,7 +13,7 @@ constraint chk_boletas_estado check (((estado)::text = any ((array['ACTIVA'::cha
 'INACTIVA'::character varying])::text[]))),
 constraint chk_boletas_valor_boleta_positivo check ((valor_boleta > (0)::numeric)),
 constraint pk_boletas primary key (id),
-constraint uk_boletas_numero_boleta unique (numero_boleta));
+constraint uk_boletas_numero_valor unique (numero_boleta, valor_boleta));
 
 create index idx_boletas_estado on
 public.boletas

@@ -1,12 +1,13 @@
 <section class="page-header">
   <h1>Cargue masivo</h1>
-  <p>Sube un Excel con personas y boletas. Si el número de celular ya existe se reutiliza; si el número de boleta ya existe, esa fila falla.</p>
+  <p>Sube un Excel con personas y boletas. Si el número de celular ya existe se reutiliza. El mismo número de boleta se permite con un valor distinto; si se repite número y valor, esa fila falla. El apellido es opcional.</p>
 </section>
 
 <section class="card">
   <h2>Plantilla</h2>
   <p class="hint">
-    Columnas requeridas: <code>numero_celular</code>, <code>nombre</code>, <code>apellido</code>, <code>numero_boleta</code>, <code>valor_boleta</code>.
+    Columnas requeridas: <code>numero_celular</code>, <code>nombre</code>, <code>numero_boleta</code>, <code>valor_boleta</code>.
+    La columna <code>apellido</code> puede ir vacía.
     Usa la plantilla .xls o un CSV. Si editas en Excel moderno, guarda como <strong>CSV UTF-8</strong>.
   </p>
   <button class="button secondary" type="button" (click)="descargarPlantilla()" [disabled]="downloading()">

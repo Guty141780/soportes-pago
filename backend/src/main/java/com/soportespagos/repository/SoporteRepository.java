@@ -23,6 +23,8 @@ public interface SoporteRepository extends JpaRepository<Soporte, Long> {
 
     List<Soporte> findByBoletaOrderByFechaSubidaDesc(Boleta boleta);
 
+    List<Soporte> findByBoletaIsNullOrderByFechaSubidaDesc();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Soporte s where s.id = :id")
     Optional<Soporte> findByIdForUpdate(@Param("id") Long id);

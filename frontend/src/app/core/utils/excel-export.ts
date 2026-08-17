@@ -1,4 +1,4 @@
-import { AdminSoporte } from '../models/soporte';
+import { FilaExcelAdmin } from '../models/soporte';
 
 export interface ResumenPersonaBoleta {
   numeroCelular: string;
@@ -16,8 +16,8 @@ export interface ResumenPersonaBoleta {
   soportesRechazados: number;
 }
 
-export function agruparResumenPorPersonaBoleta(soportes: AdminSoporte[]): ResumenPersonaBoleta[] {
-  const grupos = new Map<string, { soporte: AdminSoporte; items: AdminSoporte[] }>();
+export function agruparResumenPorPersonaBoleta(soportes: FilaExcelAdmin[]): ResumenPersonaBoleta[] {
+  const grupos = new Map<string, { soporte: FilaExcelAdmin; items: FilaExcelAdmin[] }>();
 
   for (const soporte of soportes) {
     const clave = [
@@ -59,7 +59,7 @@ export function agruparResumenPorPersonaBoleta(soportes: AdminSoporte[]): Resume
     });
 }
 
-export function construirExcelPersonaBoleta(soportes: AdminSoporte[]): string {
+export function construirExcelPersonaBoleta(soportes: FilaExcelAdmin[]): string {
   const resumen = agruparResumenPorPersonaBoleta(soportes);
 
   const filasResumen = [
@@ -115,20 +115,20 @@ export function construirExcelPersonaBoleta(soportes: AdminSoporte[]): string {
       'Motivo rechazo',
     ],
     ...soportes.map((soporte) => [
-      String(soporte.id),
+      soporte.id == null ? '' : String(soporte.id),
       soporte.persona.numeroCelular,
       soporte.persona.nombre,
       soporte.persona.apellido,
       soporte.numeroBoleta ?? 'Pendiente de asociación',
-      soporte.nombreOriginal,
-      formatoNumero(soporte.valorAbonado),
-      soporte.estado,
+      soporte.nombreOriginal ?? '',
+      formatoNumero(soporte.valorAbonado ?? null),
+      soporte.estado ?? '',
       formatoNumero(soporte.valorBoleta ?? null),
       formatoNumero(soporte.valorAprobado ?? null),
       formatoNumero(soporte.valorPendienteRevision ?? null),
       formatoNumero(soporte.saldoRestante ?? null),
       soporte.estadoPago ?? '-',
-      soporte.fechaSubida,
+      soporte.fechaSubida ?? '',
       soporte.fechaRevision ?? '',
       soporte.motivoRechazo ?? '',
     ]),
@@ -176,7 +176,13 @@ function construirHoja(nombre: string, filas: string[][]): string {
 }
 
 function tipoCelda(valor: string): 'Number' | 'String' {
-  return valor !== '' && /^-?\d+([.]\d+)?$/.test(valor) ? 'Number' : 'String';
+  if (valor === '' || !/^-?\d+(\.\d+)?$/.test(valor)) {
+    return 'String';
+  }
+  if (/^-?0\d/.test(valor)) {
+    return 'String';
+  }
+  return 'Number';
 }
 
 function formatoNumero(valor: number | null): string {

@@ -112,7 +112,10 @@ class AdminSoporteServiceTest {
     @Test
     void listaSoportesOrdenados() {
         Soporte soporte = soportePendiente();
-        when(soporteRepository.findAllByOrderByFechaSubidaDesc()).thenReturn(List.of(soporte));
+        Boleta boleta = boleta();
+        when(boleta.getSoportes()).thenReturn(List.of(soporte));
+        when(boletaRepository.findAllWithPersonaAndSoportes()).thenReturn(List.of(boleta));
+        when(soporteRepository.findByBoletaIsNullOrderByFechaSubidaDesc()).thenReturn(List.of());
 
         List<AdminSoporteResponse> response = adminSoporteService.listar(null);
 
@@ -125,7 +128,8 @@ class AdminSoporteServiceTest {
     void listaSoportesSinBoletaSinRomper() {
         Soporte soporte = soportePendiente();
         soporte.setBoleta(null);
-        when(soporteRepository.findAllByOrderByFechaSubidaDesc()).thenReturn(List.of(soporte));
+        when(boletaRepository.findAllWithPersonaAndSoportes()).thenReturn(List.of());
+        when(soporteRepository.findByBoletaIsNullOrderByFechaSubidaDesc()).thenReturn(List.of(soporte));
 
         List<AdminSoporteResponse> response = adminSoporteService.listar(null);
 
@@ -133,6 +137,57 @@ class AdminSoporteServiceTest {
         assertThat(response.get(0).idBoleta()).isNull();
         assertThat(response.get(0).numeroBoleta()).isNull();
         assertThat(response.get(0).saldoRestante()).isNull();
+    }
+
+    @Test
+    void listarTodosIncluyeBoletasSinSoportes() {
+        Boleta boletaSinSoporte = boleta();
+        when(boletaSinSoporte.getSoportes()).thenReturn(List.of());
+        when(boletaRepository.findAllWithPersonaAndSoportes()).thenReturn(List.of(boletaSinSoporte));
+        when(soporteRepository.findByBoletaIsNullOrderByFechaSubidaDesc()).thenReturn(List.of());
+
+        List<AdminSoporteResponse> response = adminSoporteService.listar(null);
+
+        assertThat(response).hasSize(1);
+        assertThat(response.get(0).id()).isNull();
+        assertThat(response.get(0).numeroBoleta()).isEqualTo("B-001");
+        assertThat(response.get(0).nombreOriginal()).isNull();
+    }
+
+    @Test
+    void exportacionIncluyeBoletasSinSoportes() {
+        Boleta boletaSinSoporte = boleta();
+        when(boletaSinSoporte.getSoportes()).thenReturn(List.of());
+        when(boletaRepository.findAllWithPersonaAndSoportes()).thenReturn(List.of(boletaSinSoporte));
+        when(soporteRepository.findByBoletaIsNullOrderByFechaSubidaDesc()).thenReturn(List.of());
+
+        List<AdminSoporteResponse> response = adminSoporteService.listarParaExcel();
+
+        assertThat(response).hasSize(1);
+        assertThat(response.get(0).id()).isNull();
+        assertThat(response.get(0).numeroBoleta()).isEqualTo("B-001");
+        assertThat(response.get(0).nombreOriginal()).isNull();
+        assertThat(response.get(0).estado()).isNull();
+        assertThat(response.get(0).valorBoleta()).isEqualByComparingTo(new BigDecimal("100000.00"));
+    }
+
+    @Test
+    void exportacionIncluyeSoportesDeBoletaYSoportesSinBoleta() {
+        Boleta boletaConSoporte = boleta();
+        Soporte soporteDeBoleta = soportePendiente();
+        when(boletaConSoporte.getSoportes()).thenReturn(List.of(soporteDeBoleta));
+        Soporte soporteSinBoleta = soportePendiente();
+        soporteSinBoleta.setBoleta(null);
+        when(boletaRepository.findAllWithPersonaAndSoportes()).thenReturn(List.of(boletaConSoporte));
+        when(soporteRepository.findByBoletaIsNullOrderByFechaSubidaDesc()).thenReturn(List.of(soporteSinBoleta));
+
+        List<AdminSoporteResponse> response = adminSoporteService.listarParaExcel();
+
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).numeroBoleta()).isEqualTo("B-001");
+        assertThat(response.get(0).nombreOriginal()).isEqualTo("soporte.pdf");
+        assertThat(response.get(1).idBoleta()).isNull();
+        assertThat(response.get(1).numeroBoleta()).isNull();
     }
 
     @Test

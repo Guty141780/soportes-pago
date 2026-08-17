@@ -37,6 +37,29 @@ public class AdminSoporteMapper {
         );
     }
 
+    public AdminSoporteResponse toResponseSinSoporte(Boleta boleta, RifaPagoResumen resumen) {
+        return new AdminSoporteResponse(
+                null,
+                toPersonaResumen(boleta.getPersona()),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                boleta.getId(),
+                boleta.getNumeroBoleta(),
+                resumen == null ? null : resumen.valorBoleta(),
+                resumen == null ? null : resumen.valorAprobado(),
+                resumen == null ? null : resumen.valorPendienteRevision(),
+                resumen == null ? null : resumen.saldoRestante(),
+                resumen == null ? null : resumen.estadoPago()
+        );
+    }
+
     private PersonaResumenResponse toPersonaResumen(Persona persona) {
         if (persona == null) {
             return null;

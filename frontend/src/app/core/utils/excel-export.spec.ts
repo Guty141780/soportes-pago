@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AdminSoporte } from '../models/soporte';
+import { AdminSoporte, FilaExcelAdmin } from '../models/soporte';
 import { agruparResumenPorPersonaBoleta, construirExcelPersonaBoleta } from './excel-export';
 
 const soportesMock: AdminSoporte[] = [
@@ -85,5 +85,43 @@ describe('excel-export', () => {
     expect(excel).toContain('B-001');
     expect(excel).toContain('example.pdf');
     expect(excel).not.toContain('Soportes (filtro)');
+  });
+
+  it('includes boletas without supports in resumen and detalle', () => {
+    const boletaSinSoporte: FilaExcelAdmin = {
+      persona: { id: 3, numeroCelular: '3201112233', nombre: 'Luis', apellido: '' },
+      idBoleta: 20,
+      numeroBoleta: 'B-003',
+      valorBoleta: 500000,
+      valorAprobado: 0,
+      valorPendienteRevision: 0,
+      saldoRestante: 500000,
+      estadoPago: 'PENDIENTE',
+    };
+
+    const resumen = agruparResumenPorPersonaBoleta([...soportesMock, boletaSinSoporte]);
+    expect(resumen.map((fila) => fila.numeroBoleta)).toContain('B-003');
+
+    const excel = construirExcelPersonaBoleta([...soportesMock, boletaSinSoporte]);
+    expect(excel).toContain('B-003');
+    expect(excel).toContain('3201112233');
+  });
+
+  it('exports boleta numbers with leading zeros as text', () => {
+    const excel = construirExcelPersonaBoleta([
+      {
+        persona: { id: 4, numeroCelular: '3001112233', nombre: 'Ana', apellido: 'Perez' },
+        idBoleta: 21,
+        numeroBoleta: '00',
+        valorBoleta: 100000,
+        valorAprobado: 0,
+        valorPendienteRevision: 0,
+        saldoRestante: 100000,
+        estadoPago: 'PENDIENTE',
+      },
+    ]);
+
+    expect(excel).toContain('>00<');
+    expect(excel).toContain('ss:Type="String">00<');
   });
 });

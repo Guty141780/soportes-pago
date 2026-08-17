@@ -8,8 +8,11 @@ import com.soportespagos.exception.ReglaNegocioException;
 import com.soportespagos.repository.BoletaRepository;
 import com.soportespagos.repository.PersonaRepository;
 import com.soportespagos.util.NumeroCelularColombia;
+import com.soportespagos.util.UnicidadBoleta;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,15 +33,12 @@ public class CargueMasivoItemService {
     public ResultadoFilaCargue procesarFila(CargueMasivoFila fila) {
         String numeroCelular = NumeroCelularColombia.normalizar(fila.numeroCelular());
         String nombre = normalizarTexto(fila.nombre(), "nombre");
-        String apellido = normalizarTexto(fila.apellido(), "apellido");
+        String apellido = normalizarApellidoOpcional(fila.apellido());
         String numeroBoleta = normalizarNumeroBoleta(fila.numeroBoleta());
         BigDecimal valorBoleta = normalizarValorBoleta(fila.valorBoleta());
 
-        if (boletaRepository.existsByNumeroBoleta(numeroBoleta)) {
-            throw new ReglaNegocioException(
-                    "BOLETA_DUPLICADA",
-                    "El numero de boleta ya existe: " + numeroBoleta
-            );
+        if (boletaRepository.existsByNumeroBoletaAndValorBoleta(numeroBoleta, valorBoleta)) {
+            throw new ReglaNegocioException("BOLETA_DUPLICADA", UnicidadBoleta.mensajeDuplicada(numeroBoleta, valorBoleta));
         }
 
         boolean personaCreada = false;
@@ -50,6 +50,16 @@ public class CargueMasivoItemService {
 
         crearBoleta(persona, numeroBoleta, valorBoleta);
         return new ResultadoFilaCargue(personaCreada, true);
+    }
+
+    String claveUnicidadValida(CargueMasivoFila fila) {
+        try {
+            String numeroBoleta = normalizarNumeroBoleta(fila.numeroBoleta());
+            BigDecimal valorBoleta = normalizarValorBoleta(fila.valorBoleta());
+            return UnicidadBoleta.clave(numeroBoleta, valorBoleta);
+        } catch (ReglaNegocioException exception) {
+            return null;
+        }
     }
 
     private Persona crearPersona(String numeroCelular, String nombre, String apellido) {
@@ -73,7 +83,20 @@ public class CargueMasivoItemService {
         boleta.setEstado(EstadoBoleta.ACTIVA);
         boleta.setCreatedAt(now);
         boleta.setUpdatedAt(now);
-        boletaRepository.saveAndFlush(boleta);
+        try {
+            boletaRepository.saveAndFlush(boleta);
+        } catch (DataIntegrityViolationException exception) {
+            if (UnicidadBoleta.esViolacionSoloNumero(exception)) {
+                throw new ReglaNegocioException(
+                        "BOLETA_DUPLICADA",
+                        UnicidadBoleta.mensajeDuplicadaSoloNumero(numeroBoleta)
+                );
+            }
+            if (UnicidadBoleta.esViolacion(exception)) {
+                throw new ReglaNegocioException("BOLETA_DUPLICADA", UnicidadBoleta.mensajeDuplicada(numeroBoleta, valorBoleta));
+            }
+            throw exception;
+        }
     }
 
     private String normalizarNumeroBoleta(String numeroBoleta) {
@@ -83,6 +106,20 @@ public class CargueMasivoItemService {
         }
         if (valor.length() > 50) {
             throw new ReglaNegocioException("BOLETA_INVALIDA", "El numero de boleta supera 50 caracteres");
+        }
+        return conservarCerosIzquierda(valor);
+    }
+
+    private String conservarCerosIzquierda(String valor) {
+        String entero = valor;
+        if (entero.matches("\\d+\\.0+")) {
+            entero = entero.substring(0, entero.indexOf('.'));
+        }
+        if (entero.matches("\\d+") && entero.length() == 1) {
+            return "0" + entero;
+        }
+        if (valor.matches("\\d+\\.0+")) {
+            return entero;
         }
         return valor;
     }
@@ -110,8 +147,8 @@ public class CargueMasivoItemService {
                         "El valor de la boleta debe ser mayor que cero"
                 );
             }
-            return monto;
-        } catch (NumberFormatException exception) {
+            return monto.setScale(2, RoundingMode.HALF_UP);
+        } catch (NumberFormatException | ArithmeticException exception) {
             throw new ReglaNegocioException(
                     "VALOR_BOLETA_INVALIDO",
                     "El valor de la boleta no es un numero valido"
@@ -131,6 +168,17 @@ public class CargueMasivoItemService {
             throw new ReglaNegocioException(
                     campo.toUpperCase() + "_INVALIDO",
                     "El campo " + campo + " supera 100 caracteres"
+            );
+        }
+        return limpio;
+    }
+
+    private String normalizarApellidoOpcional(String valor) {
+        String limpio = valor == null ? "" : valor.trim();
+        if (limpio.length() > 100) {
+            throw new ReglaNegocioException(
+                    "APELLIDO_INVALIDO",
+                    "El campo apellido supera 100 caracteres"
             );
         }
         return limpio;

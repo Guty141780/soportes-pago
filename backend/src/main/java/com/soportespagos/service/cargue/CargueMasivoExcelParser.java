@@ -27,11 +27,11 @@ public class CargueMasivoExcelParser {
         String nombre = archivo.getOriginalFilename() == null ? "" : archivo.getOriginalFilename().toLowerCase(Locale.ROOT);
         try {
             byte[] contenido = archivo.getBytes();
-            if (nombre.endsWith(".csv") || pareceCsv(contenido)) {
-                return parseCsv(contenido);
-            }
             if (nombre.endsWith(".xls") || pareceSpreadsheetMl(contenido)) {
                 return parseSpreadsheetMl(contenido);
+            }
+            if (nombre.endsWith(".csv") || pareceCsv(contenido)) {
+                return parseCsv(contenido);
             }
             if (nombre.endsWith(".xlsx")) {
                 throw new ArchivoInvalidoException(
@@ -186,21 +186,52 @@ public class CargueMasivoExcelParser {
     private List<String> extraerCeldas(String rowXml) {
         List<String> celdas = new ArrayList<>();
         List<String> cellBlocks = extraerBloques(rowXml, "Cell");
+        int siguienteColumna = 0;
         for (String cell : cellBlocks) {
-            int dataStart = cell.indexOf("<Data");
-            if (dataStart < 0) {
+            int indiceExcel = extraerIndiceCelda(cell);
+            int posicion = indiceExcel > 0 ? indiceExcel - 1 : siguienteColumna;
+            while (celdas.size() < posicion) {
                 celdas.add("");
-                continue;
             }
-            int contentStart = cell.indexOf('>', dataStart);
-            int contentEnd = cell.indexOf("</Data>", contentStart);
-            if (contentStart < 0 || contentEnd < 0) {
-                celdas.add("");
-                continue;
+            String valor = extraerValorCelda(cell);
+            if (posicion < celdas.size()) {
+                celdas.set(posicion, valor);
+            } else {
+                celdas.add(valor);
             }
-            celdas.add(unescapeXml(cell.substring(contentStart + 1, contentEnd)).trim());
+            siguienteColumna = posicion + 1;
         }
         return celdas;
+    }
+
+    private int extraerIndiceCelda(String cellXml) {
+        int marker = cellXml.indexOf("Index=\"");
+        if (marker < 0) {
+            return -1;
+        }
+        int start = marker + "Index=\"".length();
+        int end = cellXml.indexOf('"', start);
+        if (end < 0) {
+            return -1;
+        }
+        try {
+            return Integer.parseInt(cellXml.substring(start, end));
+        } catch (NumberFormatException exception) {
+            return -1;
+        }
+    }
+
+    private String extraerValorCelda(String cell) {
+        int dataStart = cell.indexOf("<Data");
+        if (dataStart < 0) {
+            return "";
+        }
+        int contentStart = cell.indexOf('>', dataStart);
+        int contentEnd = cell.indexOf("</Data>", contentStart);
+        if (contentStart < 0 || contentEnd < 0) {
+            return "";
+        }
+        return unescapeXml(cell.substring(contentStart + 1, contentEnd)).trim();
     }
 
     private String unescapeXml(String value) {
